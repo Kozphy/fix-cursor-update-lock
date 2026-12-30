@@ -28,58 +28,68 @@ This is a **known Cursor bug** [tracked on the Cursor forum](https://forum.curso
 
 ## Usage
 
-### Run manually
+Both PowerShell and Python versions are available. Use whichever you prefer.
+
+### PowerShell version
 
 ```powershell
-# Download or clone this repo, then:
+# Run manually
 pwsh -ExecutionPolicy Bypass -File Fix-CursorUpdateLock.ps1
+
+# Dry run (see what would be cleaned, without changing anything)
+pwsh -ExecutionPolicy Bypass -File Fix-CursorUpdateLock.ps1 -WhatIf
+
+# Kill Cursor helper processes (node.exe, rg.exe)
+pwsh -ExecutionPolicy Bypass -File Fix-CursorUpdateLock.ps1 -KillCursorHelpers
+
+# Kill everything Cursor-related (most aggressive)
+pwsh -ExecutionPolicy Bypass -File Fix-CursorUpdateLock.ps1 -KillCursorHelpers -KillAllCursor
+
+# Silent mode (useful for scheduled tasks)
+pwsh -ExecutionPolicy Bypass -File Fix-CursorUpdateLock.ps1 -Quiet
 ```
 
 Or right-click `Fix-CursorUpdateLock.ps1` → **Run with PowerShell**.
 
-### Dry run (see what would be cleaned, without changing anything)
+### Python version
 
 ```powershell
-pwsh -ExecutionPolicy Bypass -File Fix-CursorUpdateLock.ps1 -WhatIf
+# Run manually
+python Fix-CursorUpdateLock.py
+
+# Dry run (see what would be cleaned, without changing anything)
+python Fix-CursorUpdateLock.py --what-if
+
+# Kill Cursor helper processes (node.exe, rg.exe)
+python Fix-CursorUpdateLock.py --kill-cursor-helpers
+
+# Kill everything Cursor-related (most aggressive)
+python Fix-CursorUpdateLock.py --kill-cursor-helpers --kill-all-cursor
+
+# Silent mode (useful for scheduled tasks)
+python Fix-CursorUpdateLock.py --quiet
 ```
 
-### Kill Cursor helper processes (node.exe, rg.exe)
-
-Cursor's bundled `node.exe` and `rg.exe` can also hold locks on `resources/`, blocking updates. Use `-KillCursorHelpers` to find and kill them:
-
-```powershell
-# Scan for Cursor helper processes holding locks
-pwsh -ExecutionPolicy Bypass -File Fix-CursorUpdateLock.ps1 -KillCursorHelpers
-
-# Dry run: see what would be killed without stopping anything
-pwsh -ExecutionPolicy Bypass -File Fix-CursorUpdateLock.ps1 -KillCursorHelpers -WhatIf
-```
-
-### Kill everything Cursor-related (most aggressive)
-
-Use `-KillAllCursor` to also kill `Cursor.exe` itself. Useful when you need a completely clean slate before updating:
-
-```powershell
-pwsh -ExecutionPolicy Bypass -File Fix-CursorUpdateLock.ps1 -KillCursorHelpers -KillAllCursor
-```
-
-### Silent mode (no output, useful for scheduled tasks)
-
-```powershell
-pwsh -ExecutionPolicy Bypass -File Fix-CursorUpdateLock.ps1 -Quiet
-```
+No external dependencies required — uses only Python standard library.
 
 ## Automate with Windows Task Scheduler
 
 Run hourly so stuck updater processes are cleaned before they break your next update:
 
 ```powershell
-# Run once as Administrator to register the task
+# Run once as Administrator to register the task (PowerShell version)
 $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-ExecutionPolicy Bypass -File `"C:\path\to\Fix-CursorUpdateLock.ps1`" -Quiet"
 $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Hours 1) -RepetitionDuration (New-TimeSpan -Days 365)
 $principal = New-ScheduledTaskPrincipal -UserId "$env:USERNAME" -LogonType S4U -RunLevel Highest
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
 Register-ScheduledTask -TaskName "FixCursorUpdateLock" -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force
+```
+
+Or with the Python version:
+
+```powershell
+$action = New-ScheduledTaskAction -Execute "python.exe" -Argument "-c `"import Fix-CursorUpdateLock; Fix-CursorUpdateLock.main()`" --quiet"
+# (Adjust the path to python.exe and Fix-CursorUpdateLock.py as needed)
 ```
 
 ## Prevention Tips
