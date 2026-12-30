@@ -1,0 +1,23 @@
+Fix-CursorUpdateLock.py
+  s_a697008f34f6fc::t_20b86fd6edbb9b 1-311
+README.md
+  s_a697008f34f6fc::t_66dfe1bea891c3 31-33,36,39-40,42-43,45-49,52,54,57-58,60-61,63-64,66-67,69-70,73
+  s_a697008f34f6fc::t_a787a0f5eb2550 80,88-92
+  s_a697008f34f6fc::t_600c713fcffbb7 93-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "59612a247c94e7ff86d450b4b7abb907e5c391ad",
+  "prompts": {},
+  "sessions": {
+    "s_a697008f34f6fc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d3d816187ffeIJ3sUXfXujpkOb",
+        "model": "nemotron-3.5-super-vl-free"
+      },
+      "human_author": "Zixsa <dbdf0147@gmail.com>"
+    }
+  }
+}
