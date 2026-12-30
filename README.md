@@ -1,5 +1,11 @@
 # Fix Cursor Update Lock
 
+[![CI](https://github.com/Kozphy/fix-cursor-update-lock/actions/workflows/test.yml/badge.svg)](https://github.com/Kozphy/fix-cursor-update-lock/actions/workflows/test.yml)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![PowerShell](https://img.shields.io/badge/powershell-5.1+-blue.svg)](Fix-CursorUpdateLock.ps1)
+[![Python](https://img.shields.io/badge/python-3.x+-blue.svg)](Fix-CursorUpdateLock.py)
+[![Windows](https://img.shields.io/badge/windows-10%2F11-blue.svg)](https://github.com/Kozphy/fix-cursor-update-lock)
+
 Fixes Cursor Windows auto-update **"Access is denied (os error 5)"** errors caused by stuck `inno_updater` processes holding file locks on Cursor's `resources` directory.
 
 ## The Problem

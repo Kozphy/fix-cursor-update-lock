@@ -1,0 +1,40 @@
+name: Test
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  test:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PowerShell
+        shell: pwsh
+        run: |
+          $psVersion = $PSVersionTable.PSVersion
+          Write-Host "PowerShell version: $psVersion"
+
+      - name: Test PowerShell script (dry run)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          pwsh -ExecutionPolicy Bypass -File ./Fix-CursorUpdateLock.ps1 -WhatIf -Quiet
+          Write-Host "PowerShell script passed dry run."
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Test Python script (dry run)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python ./Fix-CursorUpdateLock.py --what-if --quiet
+          Write-Host "Python script passed dry run."
