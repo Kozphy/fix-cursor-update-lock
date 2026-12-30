@@ -80,22 +80,32 @@ No external dependencies required — uses only Python standard library.
 
 ## Automate with Windows Task Scheduler
 
-Run hourly so stuck updater processes are cleaned before they break your next update:
+Run hourly so stuck updater processes are cleaned before they break your next update.
+
+### One-command install
+
+Open PowerShell as Administrator and run:
 
 ```powershell
-# Run once as Administrator to register the task (PowerShell version)
+# Install using the PowerShell version
+./Install-ScheduledTask.ps1
+
+# Or install using the Python version
+./Install-ScheduledTask.ps1 -UsePython
+
+# Remove the task
+./Install-ScheduledTask.ps1 -Remove
+```
+
+### Manual setup (alternative)
+
+```powershell
+# PowerShell version
 $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-ExecutionPolicy Bypass -File `"C:\path\to\Fix-CursorUpdateLock.ps1`" -Quiet"
 $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Hours 1) -RepetitionDuration (New-TimeSpan -Days 365)
 $principal = New-ScheduledTaskPrincipal -UserId "$env:USERNAME" -LogonType S4U -RunLevel Highest
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
 Register-ScheduledTask -TaskName "FixCursorUpdateLock" -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force
-```
-
-Or with the Python version:
-
-```powershell
-$action = New-ScheduledTaskAction -Execute "python.exe" -Argument "-c `"import Fix-CursorUpdateLock; Fix-CursorUpdateLock.main()`" --quiet"
-# (Adjust the path to python.exe and Fix-CursorUpdateLock.py as needed)
 ```
 
 ## Prevention Tips
