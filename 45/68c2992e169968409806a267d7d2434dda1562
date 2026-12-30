@@ -1,0 +1,21 @@
+README.md
+  s_a697008f34f6fc::t_32217b11e63348 3-8
+.github/workflows/test.yml
+  s_a697008f34f6fc::t_bb7f4230d36ce3 1-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4568c2992e169968409806a267d7d2434dda1562",
+  "prompts": {},
+  "sessions": {
+    "s_a697008f34f6fc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d3d816187ffeIJ3sUXfXujpkOb",
+        "model": "nemotron-3.5-super-vl-free"
+      },
+      "human_author": "Zixsa <dbdf0147@gmail.com>"
+    }
+  }
+}
