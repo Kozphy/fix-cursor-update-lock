@@ -1,0 +1,15 @@
+# PowerShell
+*.ps1.cache
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
