@@ -1,0 +1,25 @@
+Fix-CursorUpdateLock.ps1
+  s_a697008f34f6fc::t_c73cc0dbb0e4b5 12,19,29-30,60-66,68-76,80,82,87-92,97,116-121,123-126,129-132,134,136,138,140-141,147,155,158-161,163-181,183-194,196,198-212,215-216,220-265,271-274,276-291,295-296,299-310,312-324
+CHANGELOG.md
+  s_a697008f34f6fc::t_67dd9a1aa0b712 1-40
+Fix-CursorUpdateLock.py
+  s_a697008f34f6fc::t_f4a1bf1b25f697 12,19,30,49-50,57,61,63,67,70-89,188,209-213,220-231,236-244,246-248,250,255,257-260,262-269,271-273,275-277,279,281-360
+README.md
+  s_a697008f34f6fc::t_84e9cdb55e7b81 81-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "82d6272ada4f61cf6e17773fbee8ad031554cfee",
+  "prompts": {},
+  "sessions": {
+    "s_a697008f34f6fc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d3d816187ffeIJ3sUXfXujpkOb",
+        "model": "nemotron-3.5-super-vl-free"
+      },
+      "human_author": "Zixsa <dbdf0147@gmail.com>"
+    }
+  }
+}
