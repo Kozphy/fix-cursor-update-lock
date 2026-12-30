@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Cursor Forum - Update Issue
+    url: https://forum.cursor.com/t/windows-inno-updater-access-is-denied-os-error-5-deleting-resources-reproduced-3-times/168867
+    about: Report Cursor updater bugs directly to the Cursor team
