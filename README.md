@@ -18,12 +18,13 @@ This is a **known Cursor bug** [tracked on the Cursor forum](https://forum.curso
 ## What This Script Does
 
 1. **Kills** any stuck `inno_updater` processes holding locks on `resources/`
-2. **Removes** stale update state left by failed updates:
+2. **Kills** Cursor helper processes (`node.exe`, `rg.exe`) running from Cursor's install directory that can also lock `resources/` (use `-KillCursorHelpers`)
+3. **Removes** stale update state left by failed updates:
    - `cursor-update.journal.json`
    - `cursor-update-pending-events.json`
    - `_bak` directory (incomplete backup from failed update)
    - `_` directory (staged update files)
-3. **Reports** what was found and cleaned
+4. **Reports** what was found and cleaned
 
 ## Usage
 
@@ -40,6 +41,26 @@ Or right-click `Fix-CursorUpdateLock.ps1` → **Run with PowerShell**.
 
 ```powershell
 pwsh -ExecutionPolicy Bypass -File Fix-CursorUpdateLock.ps1 -WhatIf
+```
+
+### Kill Cursor helper processes (node.exe, rg.exe)
+
+Cursor's bundled `node.exe` and `rg.exe` can also hold locks on `resources/`, blocking updates. Use `-KillCursorHelpers` to find and kill them:
+
+```powershell
+# Scan for Cursor helper processes holding locks
+pwsh -ExecutionPolicy Bypass -File Fix-CursorUpdateLock.ps1 -KillCursorHelpers
+
+# Dry run: see what would be killed without stopping anything
+pwsh -ExecutionPolicy Bypass -File Fix-CursorUpdateLock.ps1 -KillCursorHelpers -WhatIf
+```
+
+### Kill everything Cursor-related (most aggressive)
+
+Use `-KillAllCursor` to also kill `Cursor.exe` itself. Useful when you need a completely clean slate before updating:
+
+```powershell
+pwsh -ExecutionPolicy Bypass -File Fix-CursorUpdateLock.ps1 -KillCursorHelpers -KillAllCursor
 ```
 
 ### Silent mode (no output, useful for scheduled tasks)

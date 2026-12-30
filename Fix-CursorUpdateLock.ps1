@@ -3,25 +3,28 @@
 # Fix-CursorUpdateLock.ps1
 #
 # Fixes Cursor Windows auto-update "Access is denied (os error 5)" errors
-# caused by stuck inno_updater processes holding file locks on Cursor's
-# resources directory.
+# caused by stuck processes holding file locks on Cursor's resources directory.
 #
 # What it does:
-#   1. Kills any running inno_updater processes (they lock resources/)
-#   2. Removes stale update state files left by failed updates
-#   3. Reports what was found and cleaned
+#   1. Kills stuck inno_updater processes (they lock resources/)
+#   2. Kills Cursor helper processes (node.exe, rg.exe) that lock resources/
+#   3. Removes stale update state files left by failed updates
 #
 # Usage:
 #   ./Fix-CursorUpdateLock.ps1
-#   pwsh -ExecutionPolicy Bypass -File Fix-CursorUpdateLock.ps1
+#   ./Fix-CursorUpdateLock.ps1 -KillCursorHelpers
+#   ./Fix-CursorUpdateLock.ps1 -KillCursorHelpers -WhatIf
+#   pwsh -ExecutionPolicy Bypass -File Fix-CursorUpdateLock.ps1 -Quiet
 #
-# GitHub: https://github.com/your-username/fix-cursor-update-lock
+# GitHub: https://github.com/Kozphy/fix-cursor-update-lock
 # =============================================================================
 
 [CmdletBinding()]
 param(
     [switch]$Quiet,
-    [switch]$WhatIf
+    [switch]$WhatIf,
+    [switch]$KillCursorHelpers,
+    [switch]$KillAllCursor
 )
 
 $ErrorActionPreference = 'Continue'
@@ -47,6 +50,10 @@ $roamingStaleFiles = @(
     "cursor-update-pending-events.json"
 )
 
+# Process names that can lock Cursor's resources directory when running
+# from inside a Cursor install directory
+$helperProcessNames = @("node.exe", "rg.exe")
+
 function Write-Status {
     param([string]$Message)
     if (-not $Quiet) {
@@ -67,6 +74,19 @@ function Write-Success-Status {
 function Write-Warning-Status {
     param([string]$Message)
     Write-Host $Message -ForegroundColor Yellow
+}
+
+# Test whether a process executable path lives under a Cursor install directory
+function Test-CursorProcess {
+    param([string]$ProcessPath)
+    if (-not $ProcessPath) { return $false }
+    $lowerPath = $ProcessPath.ToLower()
+    foreach ($cursorPath in $cursorPaths) {
+        if ($lowerPath -like "$($cursorPath.ToLower())\*") {
+            return $true
+        }
+    }
+    return $false
 }
 
 $foundAnything = $false
@@ -102,9 +122,71 @@ if ($innoProcs) {
 }
 
 # =============================================================================
-# Step 2: Remove stale update state files from Cursor install dirs
+# Step 2: Kill Cursor helper processes (node.exe, rg.exe) that lock resources/
 # =============================================================================
-Write-Status "`n=== Step 2: Checking Cursor install directories for stale state ==="
+Write-Status "`n=== Step 2: Checking for Cursor helper processes locking resources/ ==="
+
+if (-not $KillCursorHelpers -and -not $KillAllCursor) {
+    Write-Status "Skipped. Use -KillCursorHelpers to scan for and kill helper processes."
+    Write-Status "  (node.exe, rg.exe running from Cursor's install directory can hold locks)"
+} else {
+    $helperProcs = @()
+    foreach $name in $helperProcessNames {
+        $procs = Get-Process -Name $name -ErrorAction SilentlyContinue
+        if ($procs) {
+            $helperProcs += $procs
+        }
+    }
+
+    # If -KillAllCursor, also include Cursor.exe itself
+    if ($KillAllCursor) {
+        $cursorProcs = Get-Process -Name "Cursor" -ErrorAction SilentlyContinue
+        if ($cursorProcs) {
+            $helperProcs += $cursorProcs
+        }
+    }
+
+    # Filter to only processes running from a Cursor install directory
+    $cursorHelperProcs = @()
+    foreach ($proc in $helperProcs) {
+        try {
+            $procPath = $proc.Path
+            if ($procPath -and (Test-CursorProcess $procPath)) {
+                $cursorHelperProcs += $proc
+            }
+        } catch {
+            # .Path may throw for some processes; skip them
+        }
+    }
+
+    if ($cursorHelperProcs) {
+        $foundAnything = $true
+        Write-Status "Found $($cursorHelperProcs.Count) Cursor helper process(es) locking resources/:"
+
+        foreach ($proc in $cursorHelperProcs) {
+            $label = if ($proc.ProcessName -eq "Cursor") { "Cursor.exe" } else { $proc.ProcessName }
+            Write-Status "  - PID $($proc.Id): $label ($($proc.Path))"
+            if ($WhatIf) {
+                Write-Status "    [WhatIf] Would stop this process"
+            } else {
+                try {
+                    Stop-Process -Id $proc.Id -Force -ErrorAction Stop
+                    $cleaned += "Killed $label PID $($proc.Id)"
+                    Write-Success-Status "    Stopped"
+                } catch {
+                    Write-Error-Status "    Failed to stop: $($_.Exception.Message)"
+                }
+            }
+        }
+    } else {
+        Write-Success-Status "No Cursor helper processes found holding locks. All clear."
+    }
+}
+
+# =============================================================================
+# Step 3: Remove stale update state files from Cursor install dirs
+# =============================================================================
+Write-Status "`n=== Step 3: Checking Cursor install directories for stale state ==="
 
 foreach ($cursorDir in $cursorPaths) {
     if (-not (Test-Path $cursorDir)) {
@@ -153,9 +235,9 @@ foreach ($cursorDir in $cursorPaths) {
 }
 
 # =============================================================================
-# Step 3: Remove stale pending events from Cursor roaming data
+# Step 4: Remove stale pending events from Cursor roaming data
 # =============================================================================
-Write-Status "`n=== Step 3: Checking Cursor roaming data for stale events ==="
+Write-Status "`n=== Step 4: Checking Cursor roaming data for stale events ==="
 
 $roamingCursorDir = "$env:APPDATA\Cursor"
 if (Test-Path $roamingCursorDir) {
