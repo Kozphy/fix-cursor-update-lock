@@ -1,0 +1,21 @@
+Install-ScheduledTask.ps1
+  s_a697008f34f6fc::t_d4990039a3d39a 1-134
+README.md
+  s_a697008f34f6fc::t_2976212270ecf9 83-100,103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "307d233ef461f004cce5ec4048f8b634264bf9e2",
+  "prompts": {},
+  "sessions": {
+    "s_a697008f34f6fc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d3d816187ffeIJ3sUXfXujpkOb",
+        "model": "nemotron-3.5-super-vl-free"
+      },
+      "human_author": "Zixsa <dbdf0147@gmail.com>"
+    }
+  }
+}
