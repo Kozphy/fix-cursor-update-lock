@@ -1,0 +1,22 @@
+Fix-CursorUpdateLock.ps1
+  s_a697008f34f6fc::t_1ce8d5fba8f3ec 6,9-11,15-17,19,25-27,53-56,79-91,125-187,189,238,240
+README.md
+  s_a697008f34f6fc::t_61b14e98fa3be1 21-22,27
+  s_a697008f34f6fc::t_b5cd44bb3d6d4c 46-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6717f650d16eef2bdc986ad258a32611bf61659a",
+  "prompts": {},
+  "sessions": {
+    "s_a697008f34f6fc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d3d816187ffeIJ3sUXfXujpkOb",
+        "model": "nemotron-3.5-super-vl-free"
+      },
+      "human_author": "Zixsa <dbdf0147@gmail.com>"
+    }
+  }
+}
