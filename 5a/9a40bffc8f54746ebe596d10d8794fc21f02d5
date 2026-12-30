@@ -1,0 +1,23 @@
+.github/ISSUE_TEMPLATE/feature_request.md
+  s_a697008f34f6fc::t_1426cf8d0c40e9 1-23
+.github/ISSUE_TEMPLATE/bug_report.md
+  s_a697008f34f6fc::t_64bf4fec4abae3 1-46
+.github/ISSUE_TEMPLATE/config.yml
+  s_a697008f34f6fc::t_eee06506a99204 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5a9a40bffc8f54746ebe596d10d8794fc21f02d5",
+  "prompts": {},
+  "sessions": {
+    "s_a697008f34f6fc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d3d816187ffeIJ3sUXfXujpkOb",
+        "model": "nemotron-3.5-super-vl-free"
+      },
+      "human_author": "Zixsa <dbdf0147@gmail.com>"
+    }
+  }
+}
