@@ -9,12 +9,14 @@ What it does:
   1. Kills stuck inno_updater processes (they lock resources/)
   2. Kills Cursor helper processes (node.exe, rg.exe) that lock resources/
   3. Removes stale update state files left by failed updates
+  4. Logs all actions to a log file and the console
 
 Usage:
   python Fix-CursorUpdateLock.py
   python Fix-CursorUpdateLock.py --kill-cursor-helpers
   python Fix-CursorUpdateLock.py --kill-cursor-helpers --what-if
   python Fix-CursorUpdateLock.py --quiet
+  python Fix-CursorUpdateLock.py --log-file C:\logs\cursor-fix.log
 
 GitHub: https://github.com/Kozphy/fix-cursor-update-lock
 """
@@ -25,6 +27,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from datetime import datetime
 
 CURSOR_PATHS = [
     Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Cursor",
@@ -43,23 +46,47 @@ quiet = False
 what_if = False
 kill_cursor_helpers = False
 kill_all_cursor = False
+log_file_path = None
+log_file = None
 
 
 def status(msg):
     """Print a status message unless quiet mode."""
     if not quiet:
         print(msg)
+    log_write(msg, "INFO")
 
 
 def error(msg):
-    """Print an error message to stderr."""
+    """Print an error message to stderr and log."""
     print(msg, file=sys.stderr)
+    log_write(msg, "ERROR")
 
 
 def success(msg):
-    """Print a success message in green if supported."""
+    """Print a success message."""
     if not quiet:
         print(msg)
+    log_write(msg, "SUCCESS")
+
+
+def warning(msg):
+    """Print a warning message."""
+    if not quiet:
+        print(msg)
+    log_write(msg, "WARNING")
+
+
+def log_write(msg, level):
+    """Write a message to the log file."""
+    global log_file
+    if log_file:
+        try:
+            timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            log_file.write(f"[{timestamp}] [{level}] {msg}\n")
+            log_file.flush()
+        except Exception:
+            pass  # Best effort logging
 
 
 def run_cmd(cmd):
@@ -158,7 +185,7 @@ def is_cursor_process(path):
 
 
 def main():
-    global quiet, what_if, kill_cursor_helpers, kill_all_cursor
+    global quiet, what_if, kill_cursor_helpers, kill_all_cursor, log_file_path, log_file
 
     parser = argparse.ArgumentParser(
         description="Fix Cursor Windows auto-update 'Access is denied' errors"
@@ -179,132 +206,158 @@ def main():
         "--kill-all-cursor", action="store_true",
         help="Also kill Cursor.exe itself for a clean slate"
     )
+    parser.add_argument(
+        "--log-file", type=str,
+        default=os.path.join(os.environ.get("TEMP", ""), "cursor-update-lock-fix.log"),
+        help="Path to log file (default: %TEMP%\\cursor-update-lock-fix.log)"
+    )
     args = parser.parse_args()
 
     quiet = args.quiet
     what_if = args.what_if
     kill_cursor_helpers = args.kill_cursor_helpers or args.kill_all_cursor
     kill_all_cursor = args.kill_all_cursor
+    log_file_path = args.log_file
+
+    # Initialize log file
+    try:
+        log_dir = os.path.dirname(log_file_path)
+        if log_dir and not os.path.exists(log_dir):
+            os.makedirs(log_dir, exist_ok=True)
+        log_file = open(log_file_path, "a", encoding="utf-8")
+        log_write("=== Fix-CursorUpdateLock started ===", "INFO")
+    except Exception as e:
+        print(f"Warning: Could not open log file '{log_file_path}': {e}", file=sys.stderr)
+        log_file = None
 
     found_anything = False
     cleaned = []
 
-    # =========================================================================
-    # Step 1: Kill stuck inno_updater processes
-    # =========================================================================
-    status("\n=== Step 1: Checking for stuck inno_updater processes ===")
+    try:
+        # =====================================================================
+        # Step 1: Kill stuck inno_updater processes
+        # =====================================================================
+        status("\n=== Step 1: Checking for stuck inno_updater processes ===")
 
-    inno_procs = get_processes_by_name("inno_updater.exe")
+        inno_procs = get_processes_by_name("inno_updater.exe")
 
-    if inno_procs:
-        found_anything = True
-        status(f"Found {len(inno_procs)} inno_updater process(es) holding file locks:")
-        for pid, path in inno_procs:
-            status(f"  - PID {pid}: {path}")
-            if kill_process(pid):
-                cleaned.append(f"Killed inno_updater PID {pid}")
-                success("    Stopped")
-            else:
-                error(f"    Failed to stop PID {pid}")
-    else:
-        success("No inno_updater processes found. All clear.")
-
-    # =========================================================================
-    # Step 2: Kill Cursor helper processes (node.exe, rg.exe) locking resources/
-    # =========================================================================
-    status("\n=== Step 2: Checking for Cursor helper processes locking resources/ ===")
-
-    if not kill_cursor_helpers:
-        status("Skipped. Use --kill-cursor-helpers to scan for and kill helper processes.")
-        status("  (node.exe, rg.exe running from Cursor's install directory can hold locks)")
-    else:
-        helper_procs = []
-        for name in HELPER_PROCESS_NAMES:
-            procs = get_processes_by_name(name)
-            helper_procs.extend(procs)
-
-        if kill_all_cursor:
-            cursor_procs = get_processes_by_name("Cursor.exe")
-            helper_procs.extend(cursor_procs)
-
-        cursor_helper_procs = [
-            (pid, path) for pid, path in helper_procs if is_cursor_process(path)
-        ]
-
-        if cursor_helper_procs:
+        if inno_procs:
             found_anything = True
-            status(f"Found {len(cursor_helper_procs)} Cursor helper process(es) locking resources/:")
-            for pid, path in cursor_helper_procs:
-                if path and path.lower().endswith("cursor.exe"):
-                    label = "Cursor.exe"
-                elif path:
-                    label = Path(path).name
-                else:
-                    label = "unknown"
-                status(f"  - PID {pid}: {label} ({path})")
+            status(f"Found {len(inno_procs)} inno_updater process(es) holding file locks:")
+            for pid, path in inno_procs:
+                status(f"  - PID {pid}: {path}")
                 if kill_process(pid):
-                    cleaned.append(f"Killed {label} PID {pid}")
+                    cleaned.append(f"Killed inno_updater PID {pid}")
                     success("    Stopped")
                 else:
                     error(f"    Failed to stop PID {pid}")
         else:
-            success("No Cursor helper processes found holding locks. All clear.")
+            success("No inno_updater processes found. All clear.")
 
-    # =========================================================================
-    # Step 3: Remove stale update state files from Cursor install dirs
-    # =========================================================================
-    status("\n=== Step 3: Checking Cursor install directories for stale state ===")
+        # =====================================================================
+        # Step 2: Kill Cursor helper processes (node.exe, rg.exe) locking resources/
+        # =====================================================================
+        status("\n=== Step 2: Checking for Cursor helper processes locking resources/ ===")
 
-    for cursor_dir in CURSOR_PATHS:
-        if not cursor_dir.exists():
-            continue
+        if not kill_cursor_helpers:
+            status("Skipped. Use --kill-cursor-helpers to scan for and kill helper processes.")
+            status("  (node.exe, rg.exe running from Cursor's install directory can hold locks)")
+        else:
+            helper_procs = []
+            for name in HELPER_PROCESS_NAMES:
+                procs = get_processes_by_name(name)
+                helper_procs.extend(procs)
 
-        status(f"\nChecking: {cursor_dir}")
+            if kill_all_cursor:
+                cursor_procs = get_processes_by_name("Cursor.exe")
+                helper_procs.extend(cursor_procs)
 
-        for filename in STALE_FILES:
-            file_path = cursor_dir / filename
-            if file_path.exists():
+            cursor_helper_procs = [
+                (pid, path) for pid, path in helper_procs if is_cursor_process(path)
+            ]
+
+            if cursor_helper_procs:
                 found_anything = True
-                if remove_file(file_path):
-                    cleaned.append(f"Removed: {file_path}")
-                    success(f"  Removed: {filename}")
+                status(f"Found {len(cursor_helper_procs)} Cursor helper process(es) locking resources/:")
+                for pid, path in cursor_helper_procs:
+                    if path and path.lower().endswith("cursor.exe"):
+                        label = "Cursor.exe"
+                    elif path:
+                        label = Path(path).name
+                    else:
+                        label = "unknown"
+                    status(f"  - PID {pid}: {label} ({path})")
+                    if kill_process(pid):
+                        cleaned.append(f"Killed {label} PID {pid}")
+                        success("    Stopped")
+                    else:
+                        error(f"    Failed to stop PID {pid}")
+            else:
+                success("No Cursor helper processes found holding locks. All clear.")
 
-        for dirname in STALE_DIRS:
-            dir_path = cursor_dir / dirname
-            if dir_path.exists():
-                found_anything = True
-                if remove_dir(dir_path):
-                    cleaned.append(f"Removed directory: {dir_path}")
-                    success(f"  Removed directory: {dirname}")
+        # =====================================================================
+        # Step 3: Remove stale update state files from Cursor install dirs
+        # =====================================================================
+        status("\n=== Step 3: Checking Cursor install directories for stale state ===")
 
-    # =========================================================================
-    # Step 4: Remove stale pending events from Cursor roaming data
-    # =========================================================================
-    status("\n=== Step 4: Checking Cursor roaming data for stale events ===")
+        for cursor_dir in CURSOR_PATHS:
+            if not cursor_dir.exists():
+                continue
 
-    roaming_dir = Path(os.environ.get("APPDATA", "")) / "Cursor"
-    if roaming_dir.exists():
-        for filename in ROAMING_STALE_FILES:
-            file_path = roaming_dir / filename
-            if file_path.exists():
-                found_anything = True
-                if remove_file(file_path):
-                    cleaned.append(f"Removed: {file_path}")
-                    success(f"  Removed: {filename}")
-    else:
-        status("Cursor roaming directory not found (normal if Cursor never ran).")
+            status(f"\nChecking: {cursor_dir}")
 
-    # =========================================================================
-    # Summary
-    # =========================================================================
-    status("\n=== Summary ===")
-    if found_anything:
-        success(f"Cleanup complete. {len(cleaned)} item(s) cleaned:")
-        for item in cleaned:
-            status(f"  - {item}")
-        status("\nYou can now relaunch Cursor and updates should work normally.")
-    else:
-        success("No stuck processes or stale state found. All clear.")
+            for filename in STALE_FILES:
+                file_path = cursor_dir / filename
+                if file_path.exists():
+                    found_anything = True
+                    if remove_file(file_path):
+                        cleaned.append(f"Removed: {file_path}")
+                        success(f"  Removed: {filename}")
+
+            for dirname in STALE_DIRS:
+                dir_path = cursor_dir / dirname
+                if dir_path.exists():
+                    found_anything = True
+                    if remove_dir(dir_path):
+                        cleaned.append(f"Removed directory: {dir_path}")
+                        success(f"  Removed directory: {dirname}")
+
+        # =====================================================================
+        # Step 4: Remove stale pending events from Cursor roaming data
+        # =====================================================================
+        status("\n=== Step 4: Checking Cursor roaming data for stale events ===")
+
+        roaming_dir = Path(os.environ.get("APPDATA", "")) / "Cursor"
+        if roaming_dir.exists():
+            for filename in ROAMING_STALE_FILES:
+                file_path = roaming_dir / filename
+                if file_path.exists():
+                    found_anything = True
+                    if remove_file(file_path):
+                        cleaned.append(f"Removed: {file_path}")
+                        success(f"  Removed: {filename}")
+        else:
+            status("Cursor roaming directory not found (normal if Cursor never ran).")
+
+        # =====================================================================
+        # Summary
+        # =====================================================================
+        status("\n=== Summary ===")
+        if found_anything:
+            success(f"Cleanup complete. {len(cleaned)} item(s) cleaned:")
+            for item in cleaned:
+                status(f"  - {item}")
+            status("\nYou can now relaunch Cursor and updates should work normally.")
+        else:
+            success("No stuck processes or stale state found. All clear.")
+
+        log_write("=== Fix-CursorUpdateLock completed ===", "INFO")
+    finally:
+        if log_file:
+            try:
+                log_file.close()
+            except Exception:
+                pass
 
 
 if __name__ == "__main__":

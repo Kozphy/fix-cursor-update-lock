@@ -78,6 +78,20 @@ python Fix-CursorUpdateLock.py --quiet
 
 No external dependencies required — uses only Python standard library.
 
+### Log file
+
+All actions are logged to `%TEMP%\cursor-update-lock-fix.log` by default. Use `-LogFile` / `--log-file` to specify a different path:
+
+```powershell
+# PowerShell
+pwsh -ExecutionPolicy Bypass -File Fix-CursorUpdateLock.ps1 -LogFile C:\logs\cursor-fix.log
+
+# Python
+python Fix-CursorUpdateLock.py --log-file C:\logs\cursor-fix.log
+```
+
+This is useful for reviewing what was cleaned during scheduled task runs.
+
 ## Automate with Windows Task Scheduler
 
 Run hourly so stuck updater processes are cleaned before they break your next update.
